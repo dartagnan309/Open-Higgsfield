@@ -248,6 +248,29 @@ MODELS = {
 MODELS.update(wan2gp.MODELS)          # run by the user's own Wan2GP, not by the engine below
 
 # ── the engine ───────────────────────────────────────────────────────────────────────────
+_MLX_SLUG = "local/wan-2.1-1.3b-mlx"
+_MLX_REPO, _MLX_REV = "Wan-AI/Wan2.1-T2V-1.3B", "37ec512624d61f7aa208f7ea8140a131f93afc9a"
+_MLX_PYTHON = ENGINE_DIR / "wan-env/bin/python"
+_MLX_SOURCE = ENGINE_DIR / "mlx-examples/video/wan2.1"
+if _MLX_PYTHON.is_file() and (_MLX_SOURCE / "wan/pipeline.py").is_file():
+    MODELS[_MLX_SLUG] = {
+        "key": "wan2113bmlx", "label": "Wan 2.1 1.3B (MLX)", "creator": "Alibaba",
+        "kind": "video", "license": "Apache-2.0", "modes": ["text_to_video"],
+        "end_image": False, "frames": {2: 33, 5: 81}, "steps": 20,
+        "sizes": {**VIDEO_SIZES, "16:9": (832, 480), "9:16": (480, 832)},
+        "files": [
+            _file("weights", _MLX_REPO, _MLX_REV, "Wan2.1_VAE.pth",
+                  507609880, "38071ab59bd94681c686fa51d75a1968f64e470262043be31f7a094e442fd981"),
+            _file("weights", _MLX_REPO, _MLX_REV, "diffusion_pytorch_model.safetensors",
+                  5676070424, "96b6b242ca1c2f24e9d02cd6596066fab6d310e2d7538f33ae267cb18d957e8f"),
+            _file("weights", _MLX_REPO, _MLX_REV, "google/umt5-xxl/tokenizer.json",
+                  16837417, "6e197b4d3dbd71da14b4eb255f4fa91c9c1f2068b20a2de2472967ca3d22602b"),
+            _file("weights", _MLX_REPO, _MLX_REV, "models_t5_umt5-xxl-enc-bf16.pth",
+                  11361920418, "7cace0da2b446bbbbc57d031ab6cf163a3d59b366da94e5afe36745b746fd81d"),
+        ],
+    }
+
+
 # Mac (Apple silicon) and Windows can install the engine with one click: the stable-diffusion.cpp release this app was
 # tested with (the same commit as scripts/build_video_engine.sh). Linux builds it from source.
 ENGINE_TAG = "master-1198-c7e2aaa"
@@ -360,6 +383,8 @@ def _wan2gp(slug: str) -> bool:
 
 
 def installed(slug: str) -> bool:
+    if slug == _MLX_SLUG:
+        return slug in MODELS and bool(shutil.which("ffmpeg"))
     if _wan2gp(slug):
         return wan2gp.is_set()
     if MODELS[slug]["kind"] == "video":
@@ -650,6 +675,8 @@ def video_job(body: dict, local_file: Callable[[str], Optional[Path]]) -> dict:
         raise ProviderError("This model makes a video from a picture: add a start frame.", 400)
     if body.get("end_image_url") and not model.get("end_image", True):
         raise ProviderError("This local model takes a first frame, not a last frame.", 400)
+    if slug == _MLX_SLUG and body.get("start_image_url"):
+        raise ProviderError("Wan 2.1 MLX takes a text prompt only.", 400)
     frames = {}
     for flag, field in (("--init-img", "start_image_url"), ("--end-img", "end_image_url")):
         if body.get(field):
@@ -662,8 +689,9 @@ def video_job(body: dict, local_file: Callable[[str], Optional[Path]]) -> dict:
     except (TypeError, ValueError):
         seconds = 2
     seed = body.get("seed")
+    sizes = model.get("sizes", VIDEO_SIZES)
     return {"slug": slug, "prompt": str(body.get("prompt") or ""), "frames": frames,
-            "size": VIDEO_SIZES.get(str(body.get("aspect_ratio")), VIDEO_SIZES["16:9"]),
+            "size": sizes.get(str(body.get("aspect_ratio")), sizes["16:9"]),
             "count": model.get("frames", VIDEO_FRAMES)[2 if seconds < 4 else 5],
             "seed": seed if isinstance(seed, int) else random.randrange(2**31)}
 
@@ -710,6 +738,15 @@ async def generate_video(job: dict) -> Output:
     async with _generating:
         with tempfile.TemporaryDirectory() as folder:
             raw, mp4 = Path(folder) / "video.avi", Path(folder) / "video.mp4"
+            if job["slug"] == _MLX_SLUG:
+                spec = Path(folder) / "job.json"
+                spec.write_text(json.dumps(dict(job, steps=MODELS[_MLX_SLUG]["steps"])))
+                worker = Path(__file__).with_name("wan_mlx.py")
+                await _run([str(_MLX_PYTHON), str(worker), str(_MLX_SOURCE), str(_folder(_MLX_SLUG)),
+                            str(spec), str(mp4)], Path(folder) / "engine.log")
+                if not mp4.is_file() or not mp4.stat().st_size:
+                    raise ProviderError("The MLX worker made no video.")
+                return Output(content=mp4.read_bytes(), content_type="video/mp4")
             await _run(_video_command(job, raw), Path(folder) / "engine.log")
             if not raw.is_file():
                 raise ProviderError("The local model made no video.")
