@@ -37,3 +37,11 @@ html[data-st-kind="video"] .st-vtabs.in-card button{font-size:12.5px}
 
 .gh-link{margin-left:auto;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;color:var(--text-muted);flex-shrink:0}
 .gh-link:hover{color:var(--text);background:var(--surface-2)}
+
+/* Keep card actions above adjacent tiles, including in compact view. */
+.studio-item:has(.card-pop.open){position:relative;z-index:12;overflow:visible;transform:none}
+.studio-item:has(.card-pop.open) .meta,.studio-item:has(.card-pop.open) .acts{overflow:visible}
+.studio-item .card-pop.open{min-width:170px;max-height:min(42vh,320px);overflow:auto;text-align:left}
+.studio-item .card-pop.open :is(a,button){display:block;width:100%;font:500 13px/1.4 Inter,system-ui,sans-serif;text-align:left;color:var(--text);padding:9px 11px;white-space:nowrap}
+.studio-item .card-pop.open .remove-output{color:var(--danger)}
+.studio-item .card-pop.open .remove-output:hover{background:var(--danger-soft)}

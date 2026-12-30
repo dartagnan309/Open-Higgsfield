@@ -2971,6 +2971,8 @@ function stSubmitOne(url, body, prompt) {
         return x.url;
       }).filter(Boolean);
       if (urls.length) {
+        var card = document.querySelector('.studio-item[data-gen-id="' + genId + '"]');
+        if (card && res.d.trace_id) card.dataset.trace = res.d.trace_id;
         updateGalleryItemByGenId(genId, genMode, urls);
       } else {
         updateGalleryItemByGenId(genId, genMode, [], true, "No image returned.");

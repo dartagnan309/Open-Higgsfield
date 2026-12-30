@@ -569,6 +569,7 @@ function stWhen(ts) {
 function stCloseCardMenus() {
   Array.prototype.forEach.call(document.querySelectorAll(".card-pop.open"), function(x) {
     x.classList.remove("open");
+    x.previousElementSibling.setAttribute("aria-expanded", "false");
   });
 }
 
@@ -585,6 +586,7 @@ function stCardMenu(links) {
   btn.type = "button";
   btn.className = "reuse more";
   btn.title = "More";
+  btn.setAttribute("aria-expanded", "false");
   btn.setAttribute("aria-label", btn.title);
   btn.setAttribute("aria-haspopup", "true");
   btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
@@ -597,11 +599,66 @@ function stCardMenu(links) {
     e.stopPropagation();
     var open = !pop.classList.contains("open");
     stCloseCardMenus();
-    if (open) pop.classList.add("open");
+    if (open) {
+      pop.classList.add("open");
+      btn.setAttribute("aria-expanded", "true");
+      pop.querySelector("button, a").focus({preventScroll:true});
+    }
   };
   wrap.appendChild(btn);
   wrap.appendChild(pop);
   return wrap;
+}
+
+function creationActions(item, card) {
+  var actions = [];
+  function action(label, handler, danger) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    if (danger) button.className = "remove-output";
+    button.onclick = function(event) {
+      event.stopPropagation();
+      stCloseCardMenus();
+      handler();
+    };
+    actions.push(button);
+  }
+  function remove(url, label) {
+    stConfirm("Remove this result from your library and delete its unshared file? This cannot be undone.", async function() {
+      var endpoint = "/studio/api/history/" + encodeURIComponent(item.trace_id);
+      if (url) endpoint += "?media_url=" + encodeURIComponent(url);
+      try {
+        var response = await fetch(endpoint, {method:"DELETE"});
+        if (!response.ok) throw new Error((await response.json()).error.message);
+        var remaining = url ? item.media_urls.filter(function(u) { return u !== url; }) : [];
+        document.querySelectorAll(".studio-item[data-trace]").forEach(function(node) {
+          if (node.dataset.trace !== item.trace_id) return;
+          if (remaining.length) node.replaceWith(buildItemEl(Object.assign({}, item, {media_urls:remaining})));
+          else node.remove();
+        });
+        if (typeof loadHistory === "function" && document.getElementById("stGallery")) loadHistory();
+      } catch (err) { alert(err.message || "Unable to delete. Refresh and try again."); }
+    }, {title:label + "?", confirmLabel:"Delete"});
+    document.querySelector("#stConfirmModal button").focus();
+  }
+  if (item.prompt) action("Copy prompt", function() {
+    navigator.clipboard.writeText(item.prompt).catch(function() { window.prompt("Copy prompt", item.prompt); });
+  });
+  var noun = item.mode === "video" ? "video" : "image";
+  item.media_urls.forEach(function(url, i) {
+    var suffix = item.media_urls.length > 1 ? " " + (i + 1) : "";
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = "";
+    link.textContent = "Download" + suffix;
+    actions.push(link);
+    if (suffix) action("Delete " + noun + suffix, function() { remove(url, "Delete " + noun + suffix); }, true);
+  });
+  var label = !item.media_urls.length ? "Delete failed job" :
+      item.media_urls.length > 1 ? "Delete all " + item.media_urls.length + " " + noun + "s" : "Delete " + noun;
+  action(label, function() { remove(null, label); }, true);
+  return actions;
 }
 
 function buildItemEl(item) {
@@ -632,23 +689,10 @@ function buildItemEl(item) {
     };
     acts.appendChild(reuse);
   }
-  if (item.trace_id && item.media_urls && item.media_urls.length && (item.mode === "images" || item.mode === "video")) {
-    var share = document.createElement("a");
-    share.href = "/community/new?trace=" + encodeURIComponent(item.trace_id);
-    share.target = "_blank";
-    share.rel = "noopener";
-    share.title = "Share this generation, with its prompt and settings, to the Creator Community";
-    share.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg> Share';
-    more.push(share);
-  }
-  if (item.trace_id && item.media_urls && item.media_urls.length) {
-    var logLink = document.createElement("a");
-    logLink.href = "/logs?trace=" + encodeURIComponent(item.trace_id);
-    logLink.target = "_blank";
-    logLink.rel = "noopener";
-    logLink.title = "Open this generation’s request log (request id, hosts tried, cost)";
-    logLink.textContent = "Log";
-    more.push(logLink);
+  if (item.trace_id && !item.running && ["images", "video"].includes(item.mode) &&
+      (item.media_urls.length || item.status >= 400)) {
+    el.dataset.trace = item.trace_id;
+    more = creationActions(item, el);
   }
   if (more.length) acts.appendChild(stCardMenu(more));
   if (acts.firstChild) meta.appendChild(acts);

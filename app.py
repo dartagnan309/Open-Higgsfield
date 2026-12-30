@@ -327,7 +327,7 @@ async def make_image(provider: Provider, key: str, body: dict):
         library.finish_creation(creation, error="Generation failed")
         raise
     library.finish_creation(creation, media=urls)
-    return {"data": [{"url": u} for u in urls]}
+    return {"trace_id": creation, "data": [{"url": u} for u in urls]}
 
 
 def portrait_error(provider: Provider, key: str, built):
@@ -581,6 +581,14 @@ async def history(limit: int = 60, offset: int = 0, tool: str = "", kind: str = 
         "status": r["status"], "media_urls": r["media"], "video_id": r["job_id"], "running": bool(r["running"]),
         "prompt": PAGE_TITLES.get(r["tool"]) or r["prompt"], "error": r["error"], "params": r["params"], "from_studio": True, "sensitive": False,
     } for r in rows]}
+
+
+@app.delete("/studio/api/history/{creation_id}")
+async def remove_creation(creation_id: str, media_url: Optional[str] = None):
+    if hosted.HOSTED and library.tenant.get() == hosted.NO_KEY:
+        return key_required()
+    await run_in_threadpool(library.delete_creation, creation_id, media_url)
+    return {"ok": True}
 
 
 @app.get("/studio/api/history/running")

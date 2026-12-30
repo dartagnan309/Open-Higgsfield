@@ -177,6 +177,49 @@ def finish_creation(creation_id: str, media: Optional[list[str]] = None, error: 
                          (json.dumps(media or []), creation_id))
 
 
+def delete_creation(creation_id: str, media_url: Optional[str] = None) -> None:
+    """Delete a saved result, keeping outputs referenced by other library items."""
+    staged = []
+    try:
+        with _db() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT * FROM creations WHERE id=? AND mode IN ('images','video')",
+                               (creation_id,)).fetchone()
+            if row is None:
+                raise LibraryError(404, "Creation not found.")
+            media = json.loads(row["media"])
+            if row["running"] or (not media and row["status"] < 400):
+                raise LibraryError(409, "Wait for generation to finish.")
+            if media_url is not None and media_url not in media:
+                raise LibraryError(404, "Output not found.")
+            remaining = [url for url in media if url != media_url] if media_url else []
+            if remaining:
+                conn.execute("UPDATE creations SET media=? WHERE id=?", (json.dumps(remaining), creation_id))
+            else:
+                conn.execute("DELETE FROM creations WHERE id=?", (creation_id,))
+            for url in set(media) - set(remaining):
+                if not url.startswith("/files/") or not FILE_NAME.fullmatch(url[7:]):
+                    continue
+                name = url[7:]
+                if conn.execute("""SELECT 1 FROM creations WHERE instr(media, ?) OR instr(params, ?)
+                                    UNION ALL SELECT 1 FROM uploads WHERE file=?
+                                    UNION ALL SELECT 1 FROM voices WHERE sample=?
+                                    UNION ALL SELECT 1 FROM workflows WHERE instr(steps, ?) LIMIT 1""",
+                                (name, name, name, name, name)).fetchone():
+                    continue
+                path = FILES / name
+                if path.is_file():
+                    pending = path.with_suffix(".deleting")
+                    path.rename(pending)
+                    staged.append((path, pending))
+    except Exception:
+        for path, pending in staged:
+            pending.rename(path)
+        raise
+    for _, pending in staged:
+        pending.unlink(missing_ok=True)
+
+
 def set_params(creation_id: str, params: dict) -> None:
     with _db() as conn:
         conn.execute("UPDATE creations SET params = ? WHERE id = ?", (json.dumps(params), creation_id))
