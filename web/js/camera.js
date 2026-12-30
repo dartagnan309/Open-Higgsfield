@@ -33,6 +33,41 @@
       ["f/4, balanced", "f/4 with balanced depth of field"],
       ["f/11, deep focus", "f/11 with deep focus, everything sharp"] ] }
   ];
+  var cinemaGroups = GROUPS.concat([
+    {id:"genre", label:"Genre", options:["Film noir","Documentary","Science fiction","Western","Period drama","Thriller"]},
+    {id:"light", label:"Lighting", options:["Golden hour","Soft window light","Blue hour","Neon rim light","Hard midday sun","Candlelight"]},
+    {id:"move", label:"Movement", options:["Locked-off tripod","Slow dolly in","Pull back","Pan left","Pan right","Orbit the subject","Handheld tracking","Crane up"]}
+  ]);
+  var cinema = document.createElement("details");
+  cinema.id = "cinemaStudio";
+  cinema.open = new URLSearchParams(location.search).get("cinema") === "1";
+  cinema.innerHTML = '<summary>Cinema Studio</summary><div></div><p aria-live="polite"></p><button type="button">Reset direction</button>';
+  var fields = cinema.querySelector("div"), synopsis = cinema.querySelector("p");
+  cinemaGroups.forEach(function(group) {
+    var label = document.createElement("label"), select = document.createElement("select");
+    label.textContent = group.label;
+    select.add(new Option("Auto", ""));
+    group.options.forEach(function(option) {
+      select.add(Array.isArray(option) ? new Option(option[0], option[1]) : new Option(option, option));
+    });
+    label.appendChild(select);
+    fields.appendChild(label);
+  });
+  function direction() {
+    var parts = Array.from(fields.querySelectorAll("select"), function(s) {return s.value;}).filter(Boolean);
+    return parts.length ? "Cinematography: " + parts.join(", ") + "." : "";
+  }
+  function updateDirection() {
+    synopsis.textContent = direction() || "Selections are added to your video prompt.";
+    cinema.querySelector("summary").textContent = "Cinema Studio" + (direction() ? " · Active" : "");
+  }
+  cinema.addEventListener("change", updateDirection);
+  cinema.querySelector("button").onclick = function() {
+    fields.querySelectorAll("select").forEach(function(s) {s.selectedIndex = 0;});
+    updateDirection();
+  };
+  updateDirection();
+  document.querySelector("#stGenView .st-promptbox").after(cinema);
   var chosen = {};
   try { chosen = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { chosen = {}; }
 
@@ -49,7 +84,8 @@
 
   /* the prompt that is sent: what you typed, then the camera */
   window.ohCameraPrompt = function(prompt) {
-    var extra = sentence();
+    var extra = ST.kind === "video" ? direction() : sentence();
+    if (extra && prompt && prompt.endsWith(extra)) return prompt;
     return extra ? (prompt ? prompt + " " : "") + extra : prompt;
   };
 

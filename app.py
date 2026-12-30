@@ -173,6 +173,22 @@ async def local_model(name: str):
     return localgen.status(f"local/{name}")
 
 
+@app.get("/studio/api/local/wan2gp")
+async def gpu_status():
+    if hosted.HOSTED:
+        return {"enabled": False}
+    target = localgen.wan2gp.target()
+    return {"enabled": True, "target": target, "remote": localgen.wan2gp.is_remote(target)}
+
+
+@app.delete("/studio/api/local/wan2gp")
+async def disconnect_gpu():
+    if hosted.HOSTED:
+        return error(404, "Desktop only.")
+    localgen.wan2gp.forget()
+    return {"ok": True}
+
+
 @app.post("/studio/api/local/wan2gp")
 async def set_wan2gp(request: Request):
     if hosted.HOSTED:
@@ -219,7 +235,10 @@ async def elements():
 @app.get("/studio/api/estimate")
 async def estimate(request: Request):
     provider, key = current(request)
-    if not key or localgen.is_local(request.query_params.get("model")):
+    model = request.query_params.get("model")
+    if model in localgen.MODELS:
+        return {"available": True, "total": 0, "local": True}
+    if not key and provider.id != "vercel":
         return {"available": False}
     try:
         return await provider.estimate(key, dict(request.query_params))
@@ -716,7 +735,12 @@ async def workflows_page():
 
 @app.get("/")
 async def root():
-    return RedirectResponse("/studio")
+    return RedirectResponse("/explore")
+
+
+@app.get("/explore")
+async def explore():
+    return page("pages/explore.html")
 
 
 @app.get("/studio")

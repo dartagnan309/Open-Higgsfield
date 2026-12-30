@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Explore · Open Higgsfield</title>
+<script>try { if(localStorage.getItem('llmr-theme')==='light') document.documentElement.dataset.theme='light' } catch {}</script>
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/shell.css">
+<link rel="stylesheet" href="/explore.css">
+</head>
+<body class="discover">
+<header>
+  <a class="brand" href="/"><i></i>Open Higgsfield</a>
+  <nav><a aria-current="page" href="/">Explore</a><a href="/studio?kind=video">Video</a><a href="/studio?kind=image">Image</a><a href="/studio?kind=audio">Audio</a><a href="/studio/apps">Studios</a><a href="/studio/agent">AI Agent</a></nav>
+  <a class="settings" href="/settings">Settings</a><a class="primary" href="/studio/assets">Assets</a>
+</header>
+<div class="desk">
+  <section class="features">
+    <article class="lead">
+      <div class="triptych"><img src="/assets/studios/faceless-1.jpg" alt=""><img src="/assets/studios/shorts-1.jpg" alt=""><img src="/assets/studios/faceless-3.jpg" alt=""></div>
+      <div class="copy">
+        <small><b>NEW</b> Cinema Studio</small>
+        <h1>Frame your shot.<br><em>Direct the<br>motion.</em></h1>
+        <p>Choose a camera, lens, lighting and movement for your next scene.</p>
+        <div class="ctas"><a class="primary" href="/studio?kind=video&tab=text_to_video&cinema=1">Open Cinema Studio</a><a href="/studio/apps">All studios</a></div>
+      </div>
+    </article>
+    <a class="spot" href="/marketing-studio"><small>Marketing Studio</small><h2>From product<br>photo to ad</h2><p>Choose a format and add your product.</p>
+      <div class="products"><img src="/assets/studios/mkt-1.jpg" alt=""><img src="/assets/studios/mkt-3.jpg" alt=""><img src="/assets/studios/hero-motion.jpg" alt=""></div></a>
+    <a class="spot" href="/studio?kind=video&tab=lip_sync"><small>Lip Sync Studio</small><h2>Give a portrait<br>a voice</h2><p>Pair a face with speech.</p><img class="portrait" src="/assets/studios/ads-2.jpg" alt=""><span class="wave">▂▅▃▇▆▂▃▅▇▃▆▂</span></a>
+  </section>
+  <section class="shortcuts" aria-label="Create">
+    <a href="/studio?kind=video"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/></svg>Create Video<p>Start with text or an image</p></a>
+    <a href="/studio?kind=video&tab=edit_video"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 13 13M8 16 21 3"/></svg>Edit Video<p>Change a clip with a prompt</p></a>
+    <a href="/studio?kind=image"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 19 5-5 3 3 5-7 4 6"/></svg>Image<p>Generate and edit stills</p></a>
+    <a href="/studio?kind=audio"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4"/></svg>Audio<p>Turn a script into speech</p></a>
+  </section>
+  <section><div class="section-row"><h2>Recent creations</h2><a href="/studio?kind=image#stGallery">View gallery ↗</a></div>
+    <div class="recent" id="recent"></div>
+  </section>
+  <div class="section-row"><h2>More tools</h2></div>
+  <section class="extras"><a href="/studio/workflows">Workflows ↗</a><a href="/studio/clipping">AI Clipping ↗</a><a href="/shorts-studio">Shorts Studio ↗</a><a href="/faceless-studio">Faceless Studio ↗</a></section>
+</div>
+<script>
+const gallery = document.getElementById('recent');
+fetch('/studio/api/history?limit=30').then(r=>r.json()).then(({items})=>{
+  for (const item of items.filter(i=>i.media_urls.length).slice(0,6)) {
+    const video=item.mode==='video', a=document.createElement('a');
+    a.href=item.media_urls[0];
+    const preview=document.createElement(video?'video':'img');
+    preview.src=a.href;
+    if(video){preview.muted=true;preview.loop=true;preview.playsInline=true;
+      a.onmouseenter=()=>preview.play().catch(()=>{});a.onmouseleave=()=>preview.pause();}
+    const tag=document.createElement('span');
+    tag.textContent=video?'▶ Video':'Image';
+    a.title=item.prompt;
+    a.append(preview,tag); gallery.append(a);
+  }
+  if (!gallery.children.length) gallery.textContent='Your first finished image or video will appear here.';
+}).catch(()=>gallery.textContent='Unable to load recent creations.');
+</script>
+</body></html>

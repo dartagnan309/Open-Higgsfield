@@ -2480,12 +2480,13 @@ var ST_GENBTN_REENABLE_MS = 1e3;
 var ST_DUP_SUBMIT_WINDOW_MS = 15 * 60 * 1e3;
 
 function stFmtUsd(v) {
-  return "$" + (v < .01 ? v.toFixed(4) : v.toFixed(2));
+  return "$" + (v < .1 ? v.toFixed(4).replace(/0{1,2}$/, "") : v.toFixed(2));
 }
 
 var ST_EST_SEQ = 0;
 
 function stUpdateEstimate() {
+  var seq = ++ST_EST_SEQ;
   var el = document.getElementById("stEstPrice");
   if (!el) return;
   if (!ST.provider || ST.kind !== "image" && ST.kind !== "video") {
@@ -2496,7 +2497,9 @@ function stUpdateEstimate() {
     if (o0) o0.textContent = "";
     return;
   }
-  var seq = ++ST_EST_SEQ;
+  var label = document.getElementById("stGenPrice");
+  el.textContent = "";
+  if (label) label.textContent = "";
   var qs = "kind=" + encodeURIComponent(ST.kind) + "&model=" + encodeURIComponent(ST.provider.slug) + "&aspect_ratio=" + encodeURIComponent(document.getElementById("stAspect").value);
   if (ST.kind === "image") {
     qs += "&n=" + encodeURIComponent(document.getElementById("stN").value);
@@ -2535,7 +2538,9 @@ function stUpdateEstimate() {
     var upTo = ST.kind === "video" && document.getElementById("stDuration").value === "auto" ? "≤ " : "";
     el.textContent = d && d.available ? "Est. {price}".replace("{price}", upTo + stFmtUsd(d.total * cnt)) : "";
     var gp = document.getElementById("stGenPrice");
-    if (gp) gp.textContent = d && d.available ? upTo + stFmtUsd(d.total * cnt) : "";
+    if (d && d.local) el.textContent = "$0 · No API fee";
+    else if (!d || !d.available) el.textContent = "Price unavailable";
+    if (gp) gp.textContent = el.textContent;
     if (d && d.available && d.max_total && d.max_total > d.total * 1.25) {
       el.textContent += " (up to {price} if fallback)".replace("{price}", stFmtUsd(d.max_total * cnt));
       el.title = "If the cheapest host is unavailable your job may run on a pricier one (up to {price}); your balance must cover that.".replace("{price}", stFmtUsd(d.max_total * cnt));
@@ -2546,9 +2551,9 @@ function stUpdateEstimate() {
     }
   }).catch(function() {
     if (seq === ST_EST_SEQ) {
-      el.textContent = "";
+      el.textContent = "Price unavailable";
       var gp = document.getElementById("stGenPrice");
-      if (gp) gp.textContent = "";
+      if (gp) gp.textContent = el.textContent;
     }
   });
 }
@@ -3393,17 +3398,33 @@ function stRefreshHero() {
   }).catch(function() {});
 }
 
+var historySequence = 0, searchTimer;
+function filterCreations() {
+  clearTimeout(searchTimer);
+  historySequence++;
+  ST.historyPage = 0;
+  searchTimer = setTimeout(loadHistory, 180);
+}
+document.getElementById("gallerySearch").addEventListener("input", filterCreations);
+document.getElementById("galleryKind").addEventListener("change", filterCreations);
+
 function loadHistory() {
+  var seq = ++historySequence;
+  var query = document.getElementById("gallerySearch").value.trim();
+  var kind = document.getElementById("galleryKind").value;
   stRefreshHero();
   var offset = ST.historyPage * HISTORY_PAGE_SIZE;
-  fetch("/studio/api/history?live=1&limit=" + (HISTORY_PAGE_SIZE + 1) + "&offset=" + offset).then(function(r) {
+  fetch("/studio/api/history?live=1&limit=" + (HISTORY_PAGE_SIZE + 1) + "&offset=" + offset + "&q=" + encodeURIComponent(query) + "&kind=" + kind).then(function(r) {
     return r.json();
   }).then(function(d) {
+    if (seq !== historySequence) return;
     var items = d.items || [];
+    if (!items.length && ST.historyPage > 0) return stChangePage(-1);
     var hasNext = items.length > HISTORY_PAGE_SIZE;
     items = items.slice(0, HISTORY_PAGE_SIZE);
     var isEmpty = items.length === 0 && ST.historyPage === 0;
-    if (!ST.rtabChosen) stSetRTab(isEmpty ? "how" : "history", false);
+    if (!ST.rtabChosen) stSetRTab(isEmpty && !query && !kind ? "how" : "history", false);
+    document.getElementById("stEmpty").textContent = query || kind ? "No matching creations." : "No creations yet.";
     document.getElementById("stEmpty").style.display = isEmpty ? "block" : "none";
     var pager = document.getElementById("stPager");
     pager.style.display = ST.historyPage > 0 || hasNext ? "flex" : "none";

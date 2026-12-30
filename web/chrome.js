@@ -162,3 +162,25 @@ function ohNeedKeyIfNone() { window.ohAskKey(); }
   var link = page === 'agent' ? document.querySelector('.vn-item[data-page="agent"]') : page === 'mcp-cli' ? document.getElementById('nav-cli') : document.getElementById('nav-studios');
   if (link) link.classList.add('active');
 })();
+
+// Keep Explore accessible from all the studio surfaces.
+(function() {
+  const brand = document.querySelector('.vn-brand');
+  if (brand) brand.href = '/explore';
+  const logo = document.querySelector('.rail-logo');
+  if (logo) logo.href = '/explore';
+  const nav = document.querySelector('#vnav');
+  if (!nav) return;
+  const explore = document.createElement('a');
+  explore.className = 'vn-item';
+  explore.href = '/explore';
+  explore.textContent = 'Explore';
+  nav.prepend(explore);
+  const video = nav.querySelector('[data-kind="video"]');
+  if (video) explore.after(video);
+  const settings = document.createElement('a');
+  settings.href = '/settings';
+  settings.className = 'vn-item oh-preferences';
+  settings.textContent = 'Settings';
+  nav.appendChild(settings);
+})();

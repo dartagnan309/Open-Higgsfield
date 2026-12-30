@@ -45,3 +45,44 @@ html[data-st-kind="video"] .st-vtabs.in-card button{font-size:12.5px}
 .studio-item .card-pop.open :is(a,button){display:block;width:100%;font:500 13px/1.4 Inter,system-ui,sans-serif;text-align:left;color:var(--text);padding:9px 11px;white-space:nowrap}
 .studio-item .card-pop.open .remove-output{color:var(--danger)}
 .studio-item .card-pop.open .remove-output:hover{background:var(--danger-soft)}
+
+/* Studio palette and editor surfaces */
+html[data-theme="dark"]{
+  --bg:#0b0b0e;--bg-grad:#0b0b0e;--surface:#121215;--surface-2:#19191e;--surface-3:#242429;
+  --border:#29292f;--border-2:#36363b;--border-subtle:#222226;--accent:#d4ff30;--accent-2:#c7ed32;
+  --accent-soft:#d4ff3014;--accent-fg:#121409;--link:#d4ff30;--ring:0 0 0 3px #d4ff302e;
+}
+html[data-theme="light"]{--accent:#547500;--accent-2:#466300;--accent-soft:#e9f4c7;--link:#4b6900}
+html[data-theme="dark"] body .btn-accent,html[data-theme="dark"] body #stGenView #stGenBtn{
+  background:var(--accent);color:var(--accent-fg);box-shadow:none;border-color:transparent;border-radius:12px}
+html[data-theme="dark"] .btn-accent:hover{filter:brightness(.94)}
+.topbar .vn-item{border-radius:9px;font-weight:550}
+.topbar .vn-item:is(.on,.active){color:var(--text);background:var(--surface-3)}
+#stManualOutput>.section-title{margin:20px 0 14px;color:var(--text);font-size:15px;letter-spacing:-.02em}
+.library-controls{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
+.library-controls :is(input,select),#cinemaStudio select{font:500 13px/1.4 Inter,system-ui,sans-serif;border:1px solid var(--border);border-radius:9px;padding:8px 10px;background:var(--surface-2);color:var(--text);min-width:0}
+.library-controls input{width:clamp(145px,18vw,270px)}
+#stGallery .studio-item{border-radius:16px;background:var(--surface);box-shadow:none}
+#stGallery .studio-item:hover{border-color:var(--border-2)}
+#stGallery .studio-item .meta{padding:13px}
+#stGallery .reuse.more{min-height:30px;min-width:30px}
+#stGallery .reuse.more[aria-expanded=true]{background:var(--accent-soft);color:var(--accent)}
+#cinemaStudio{display:none}
+html[data-st-kind="video"] #stGenView #cinemaStudio{display:block;order:-1;border:1px solid var(--border-2);border-radius:14px;padding:12px 14px;min-width:0}
+#cinemaStudio summary{cursor:pointer;font-size:14px;font-weight:650;color:var(--accent)}
+#cinemaStudio>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+#cinemaStudio label,#cinemaStudio p{color:var(--text-muted);font-size:12px}
+#cinemaStudio select{display:block;width:100%;margin-top:4px}
+#cinemaStudio button{font:inherit;font-size:12px;cursor:pointer;color:var(--text);background:var(--surface-3);border:0;padding:6px 10px;border-radius:8px}
+#remoteGpu code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface-2);padding:10px;border-radius:9px}
+#remoteGpu p{margin:12px 0}
+#remoteGpu summary{cursor:pointer}
+@media(max-width:760px){.topbar .vnav{overflow-x:auto;scrollbar-width:none}.topbar .vn-item{flex:none}.topbar .gh-link{display:none!important}}
+html[data-st-kind="video"] #stCameraBtn{display:none!important}
+.gallery-model{font-size:12px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin-bottom:4px;color:var(--text)}
+#stGallery .prompt{font-size:13px}
+#stGallery .badge{border:1px solid #ffffff2b;border-radius:7px;padding:4px 8px}
+#stGallery .reuse{border-radius:9px}
+#stGallery .studio-item .meta{min-width:0}
+html[data-theme="dark"] .st-chip-on,html[data-theme="dark"] .st-rtabs button.on{color:var(--accent)}
+@media(max-width:1120px){.topbar #nav-cli,.topbar #nav-docs,.topbar .oh-preferences{display:none}}

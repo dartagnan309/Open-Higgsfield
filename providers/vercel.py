@@ -65,6 +65,9 @@ def _price(model: dict) -> Optional[float]:
 def _row(model: dict) -> dict:
     editor = model["id"] in EDITORS or "image" in (model.get("modalities") or {}).get("input", [])
     price = _price(model)
+    # Gateway omits Klein's rate. Use its published base estimate for a 1 MP output.
+    if model["id"] == "bfl/flux-2-klein-4b" and price is None:
+        price = 0.014
     name = str(model.get("name") or model["id"])
     return {"key": re.sub(r"[^a-z0-9]", "", model["id"].lower()), "label": name,
             "creator": str(model.get("owned_by") or model["id"].split("/")[0]).replace("-", " ").title(), "providers": [{
@@ -358,10 +361,16 @@ class VercelGateway(Provider):
 
     def _quote(self, query: dict) -> dict:
         if query.get("kind") == "image":
-            for row in self._rows:
+            for row in self._load():
                 for p in row["providers"]:
                     if p["slug"] == query.get("model") and p["price_value"]:
-                        total = round(p["price_value"] * max(1, int(float(query.get("n") or 1))), 6)
+                        try:
+                            count = int(query.get("n") or 1)
+                        except (ValueError, TypeError):
+                            return {"available": False}
+                        if not 1 <= count <= 4:
+                            return {"available": False}
+                        total = round(p["price_value"] * count, 6)
                         return {"available": True, "total": total, "max_total": total}
             return {"available": False}
         try:
@@ -372,7 +381,7 @@ class VercelGateway(Provider):
         res = query.get("resolution") or host.get("default_resolution") or ""
         low = (host.get("res_prices") or {}).get(res) or host.get("price_value")
         high = (host.get("_high") or {}).get(res) or low
-        if not (low and seconds):
+        if not low or not 0 < seconds <= 3600:
             return {"available": False}
         return {"available": True, "total": round(low * seconds, 6), "max_total": round(high * seconds, 6)}
 

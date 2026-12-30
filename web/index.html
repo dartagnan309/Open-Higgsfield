@@ -167,6 +167,10 @@
 </div>
 <div class="section-title" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
   <span>Your creations</span>
+  <div class="library-controls">
+    <input type="search" id="gallerySearch" placeholder="Search prompts or models" aria-label="Search creations">
+    <select id="galleryKind" aria-label="Media type"><option value="">All media</option><option value="image">Images</option><option value="video">Videos</option></select>
+  </div>
   <span class="st-tools">
   <span class="st-pop-wrap"><button type="button" class="btn btn-sm st-tool-btn" id="stFilterBtn" onclick="stTogglePop(event,'stFilterPop')" aria-haspopup="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Filter</span></button>
     <div class="st-pop" id="stFilterPop"><button type="button" data-v="all" class="on" onclick="stSetFilter('all')">All</button><button type="button" data-v="image" onclick="stSetFilter('image')">Images</button><button type="button" data-v="video" onclick="stSetFilter('video')">Videos</button></div></span>

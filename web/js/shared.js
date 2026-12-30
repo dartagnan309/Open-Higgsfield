@@ -576,7 +576,12 @@ function stCloseCardMenus() {
 document.addEventListener("click", stCloseCardMenus);
 
 document.addEventListener("keydown", function(e) {
-  if (e.key === "Escape") stCloseCardMenus();
+  if (e.key === "Escape") {
+    var open = document.querySelector(".card-pop.open");
+    if (open) open.previousElementSibling.focus();
+    stCloseCardMenus();
+    if (document.querySelector("#stConfirmModal.open")) stCloseConfirm();
+  }
 });
 
 function stCardMenu(links) {
@@ -610,7 +615,7 @@ function stCardMenu(links) {
   return wrap;
 }
 
-function creationActions(item, card) {
+function creationActions(item) {
   var actions = [];
   function action(label, handler, danger) {
     var button = document.createElement("button");
@@ -673,6 +678,13 @@ function buildItemEl(item) {
   meta.className = "meta";
   meta.innerHTML = '<div class="prompt">' + (item.prompt ? escapeHtml(item.prompt) : "") + "</div>" + '<div class="ts">' + stWhen(item.ts) + "</div>";
   if (item.prompt) meta.querySelector(".prompt").title = item.prompt;
+  if (item.model) {
+    var modelName = document.createElement("div");
+    modelName.className = "gallery-model";
+    modelName.title = item.model;
+    modelName.textContent = item.model.replace(/^local\//, "Local · ");
+    meta.prepend(modelName);
+  }
   var acts = document.createElement("div");
   acts.className = "acts";
   var more = [];
@@ -692,7 +704,7 @@ function buildItemEl(item) {
   if (item.trace_id && !item.running && ["images", "video"].includes(item.mode) &&
       (item.media_urls.length || item.status >= 400)) {
     el.dataset.trace = item.trace_id;
-    more = creationActions(item, el);
+    more = creationActions(item);
   }
   if (more.length) acts.appendChild(stCardMenu(more));
   if (acts.firstChild) meta.appendChild(acts);
